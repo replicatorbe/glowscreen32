@@ -1,5 +1,7 @@
 # GlowScreen32 pour Home Assistant
 
+<img src="../docs/images/ecran-face.jpg" alt="Écran allumé : neuf boutons de lampes" width="420">
+
 Vos écrans muraux ESP32 affichent et commandent Home Assistant : boutons, volets, températures,
 messages. Tout se règle dans l'interface, et l'écran se redessine dans la seconde.
 

@@ -6,13 +6,28 @@ tuiles configurés sur le serveur et déclenche des actions domotiques. Le proje
 **un parc d'écrans** : le même binaire tourne sur toutes les cartes, et chaque carte se
 reconnaît à sa propre adresse MAC.
 
+| L'écran, page de lampes | La carte, au dos |
+|:---:|:---:|
+| <img src="docs/images/ecran-face.jpg" alt="Écran allumé : neuf boutons de lampes, température et heure dans le bandeau" width="380"> | <img src="docs/images/carte-dos.jpg" alt="Dos de la carte ESP32-2432S028 collée sur sa façade" width="380"> |
+
+## Home Assistant ou Jeedom ?
+
+Les deux, avec le même firmware et les mêmes écrans. Un écran parle à **un** serveur à la fois et peut
+passer de l'un à l'autre depuis son portail Wi-Fi.
+
+| | Home Assistant | Jeedom |
+|---|---|---|
+| **Installer** | [`homeassistant/`](homeassistant/README.md) | plugin [`jeedom-plugin-glowscreen32`](https://github.com/replicatorbe/jeedom-plugin-glowscreen32) |
+| **Liaison** | HTTPS vérifié, ou HTTP | HTTP, ou HTTPS vérifié |
+| **Un état change ailleurs** | visible sur l'écran en une seconde environ | idem |
+
 ## Les parties du projet
 
 | | Où | Quoi |
 |---|---|---|
 | **Firmware** | **ce dépôt** | PlatformIO, Arduino, TFT_eSPI, ArduinoJson 7 |
 | **Intégration Home Assistant** | **ce dépôt**, dossier [`homeassistant/`](homeassistant/README.md) | configuration depuis l'interface, entités, mises à jour, HTTPS |
-| **Plugin Jeedom** `glowscreen32` | un **autre dépôt**, côté serveur Jeedom | équipements (eqLogic), endpoint HTTP `plugins/glowscreen32/core/php/api.php` |
+| **Plugin Jeedom** | dépôt [`jeedom-plugin-glowscreen32`](https://github.com/replicatorbe/jeedom-plugin-glowscreen32) | équipements (eqLogic), endpoint HTTP `plugins/glowscreen32/core/php/api.php` |
 
 **[`docs/api-contract.md`](docs/api-contract.md) (v3.3) est la pièce maîtresse.** Toute
 évolution se décide là d'abord, puis se répercute partout. Une partie ne diverge
@@ -74,21 +89,21 @@ Y renseigner :
 | Constante | Contenu | Exemple |
 |---|---|---|
 | `WIFI_SSID`, `WIFI_PASS` | réseau Wi-Fi | `"MonReseau"`, `"motdepasse"` |
-| `JEEDOM_HOST` | IP ou nom du serveur Jeedom, **sans** `http://` ni chemin | `"192.168.1.10"` |
-| `JEEDOM_APIKEY` | clé API du plugin (Jeedom → Réglages → Système → Configuration → onglet API, ligne GlowScreen32) | — |
+| `JEEDOM_HOST` | adresse du serveur, Home Assistant ou Jeedom ([formes admises](docs/api-contract.md#ladresse-du-serveur)) | `"ha+https://192.168.1.20:8123#maison.exemple.be"`, `"192.168.1.10"` |
+| `JEEDOM_APIKEY` | clé de l'intégration (Home Assistant → GlowScreen32 → Reconfigurer) ou du plugin (Jeedom → Réglages → Système → Configuration → onglet API, ligne GlowScreen32) | — |
 
 **Ce ne sont que des valeurs d'usine.** La configuration réelle d'une carte vit en **NVS**
 (espace `glowcfg`, `src/store/device_config.*`). Au démarrage, toute valeur absente ou
 illisible en NVS reçoit sa valeur d'usine, qui y est **écrite** — et ne sert plus ensuite.
 Concrètement, `secrets.h` ne compte que pour une **carte neuve** ou une carte dont la NVS a
 été effacée. Changer `secrets.h` puis reflasher **ne modifie pas** une carte déjà
-configurée : pour cela, voir [Mettre son Wi-Fi](#mettre-son-wi-fi-et-ladresse-de-jeedom).
+configurée : pour cela, voir [Mettre son Wi-Fi](#mettre-son-wi-fi-et-ladresse-du-serveur).
 
 Tant que la clé vaut sa valeur de gabarit (ou fait moins de 8 caractères), le firmware
 n'émet aucune requête et le bandeau affiche « Sans clé ».
 
 > ⚠️ **Ces valeurs d'usine sont compilées dans chaque binaire**, y compris ceux publiés par
-> OTA et déposés sur le serveur Jeedom. Quiconque récupère un `firmware.bin` peut y lire le
+> OTA et déposés sur le serveur. Quiconque récupère un `firmware.bin` peut y lire le
 > mot de passe Wi-Fi et la clé API d'usine. Ne jamais diffuser un binaire hors du foyer.
 
 Aucune identité d'écran n'est à saisir : la carte se reconnaît à sa MAC.
@@ -136,9 +151,9 @@ valeurs d'usine de `secrets.h` et sa calibration d'usine. Détail : [`docs/ota.m
 
 ---
 
-## Mettre son Wi-Fi (et l'adresse de Jeedom)
+## Mettre son Wi-Fi (et l'adresse du serveur)
 
-Identifiants Wi-Fi, hôte Jeedom et clé API se changent **sans recompiler ni brancher de
+Identifiants Wi-Fi, serveur et clé API se changent **sans recompiler ni brancher de
 câble**. Trois chemins.
 
 ### Quelle méthode quand
@@ -146,12 +161,12 @@ câble**. Trois chemins.
 | Situation | Méthode |
 |---|---|
 | L'écran n'a plus de Wi-Fi (box remplacée, mot de passe changé, déménagement) | **A. Portail de secours** — automatique après 5 min |
-| L'écran fonctionne, on veut changer de réseau, d'hôte Jeedom ou de clé, sur place | **A. Portail**, ouvert depuis le menu |
-| L'écran fonctionne et le nouveau réseau est **déjà joignable** depuis l'écran | **B. Depuis Jeedom**, sans se déplacer |
+| L'écran fonctionne, on veut changer de réseau, de serveur ou de clé, sur place | **A. Portail**, ouvert depuis le menu |
+| L'écran fonctionne et le nouveau réseau est **déjà joignable** depuis l'écran | **B. Depuis le serveur**, sans se déplacer |
 | Carte neuve, ou NVS effacée | **C. Au flash**, par `secrets.h` |
 
 Dans tous les cas, **rien n'est enregistré avant d'avoir été éprouvé** : la carte essaie
-les nouveaux réglages **60 s au plus** (association Wi-Fi **et** réponse de l'API Jeedom).
+les nouveaux réglages **60 s au plus** (association Wi-Fi **et** réponse du serveur).
 En cas d'échec, elle revient d'elle-même aux anciens réglages et n'écrit rien.
 
 ### A. Portail de secours (sur place, avec un téléphone)
@@ -179,31 +194,33 @@ En cas d'échec, elle revient d'elle-même aux anciens réglages et n'écrit rie
    | **Réseau Wi-Fi** | liste des réseaux captés (les plus forts, sans doublon) ; réseau actuel présélectionné ; « Actualiser la liste » relance un balayage |
    | « ou saisir un autre nom » | prioritaire sur la liste (réseau masqué, par exemple) ; 32 octets au plus |
    | **Mot de passe Wi-Fi** | 8 à 63 octets, ou 64 chiffres hexadécimaux. **Vide** : inchangé si c'est le même réseau, **aucun** (réseau ouvert) pour un autre réseau |
-   | **Hôte Jeedom** | prérempli ; IP ou nom, sans `http://` |
-   | **Clé API du plugin** | **Vide** : inchangée. **Obligatoire si l'hôte change** |
+   | **Serveur** | Home Assistant ou Jeedom |
+   | **Adresse** | `https://192.168.1.20:8123` ou `http://…` ; pour Jeedom en HTTP, l'IP ou le nom suffit |
+   | **Nom du certificat** | en HTTPS avec une adresse locale : le nom porté par le certificat, `maison.exemple.be` |
+   | **Clé API** | **Vide** : inchangée. **Obligatoire si le serveur change** |
 
    Le mot de passe Wi-Fi et la clé API en service ne sont **jamais réaffichés** dans la page.
 5. **« Essayer et enregistrer »**. La page répond « Essai en cours (60 s au plus) ». Le point
    d'accès peut décrocher pendant l'essai : se reconnecter puis recharger la page.
 6. **Issue**, affichée sur l'écran et en tête de la page :
-   - **Succès** : « Réussi et enregistré : redémarrage » — Wi-Fi, hôte et clé sont écrits en
+   - **Succès** : « Réussi et enregistré : redémarrage » — Wi-Fi, serveur et clé sont écrits en
      NVS et l'écran redémarre ~2,5 s plus tard pour les appliquer. Variante, avec le même
-     redémarrage : « Enregistré ; écran pas encore déclaré dans Jeedom » (la chaîne
+     redémarrage : « Enregistré ; écran pas encore déclaré sur le serveur » (la chaîne
      fonctionne, il reste à [enrôler l'écran](#enrôler-un-écran-neuf)).
    - **Échec** (anciens réglages rétablis, rien d'écrit, le mot de passe du portail reste
      affiché pour corriger) :
      - « Échec : Wi-Fi non associé (réseau ou mot de passe) »
-     - « Échec : clé API refusée par Jeedom »
+     - « Échec : clé API refusée par le serveur »
      - « Échec : clé API absente ou invalide »
-     - « Échec : Jeedom répond en erreur »
-     - « Échec : Jeedom injoignable à cet hôte »
+     - « Échec : le serveur répond en erreur »
+     - « Échec : serveur injoignable ou certificat refusé »
    - Saisie refusée d'emblée (rien n'est essayé) : nom de réseau absent ou trop long, mot de
-     passe Wi-Fi invalide, hôte invalide, clé invalide (8 à 99 caractères sans espace),
-     « L'hôte change : ressaisir la clé API du plugin », « Aucune clé API valide en service :
+     passe Wi-Fi invalide, adresse invalide, clé invalide (8 à 99 caractères sans espace),
+     « Le serveur change : ressaisir la clé API », « Aucune clé API valide en service :
      la saisir ». Pendant une mise à jour OTA ou un autre essai : « Refusé : un autre essai ou
      une mise à jour est en cours. »
 
-> **Pourquoi la clé est à ressaisir quand l'hôte change.** Sinon, n'importe qui associé au
+> **Pourquoi la clé est à ressaisir quand le serveur change.** Sinon, n'importe qui associé au
 > portail pourrait indiquer l'adresse de son propre serveur et y recevoir la clé en service
 > dès la première requête.
 
@@ -215,15 +232,16 @@ portail sans le fermer ; tant que le Wi-Fi manque, le bandeau de la grille affic
 « Portail Wi-Fi » (au lieu de « Hors ligne »), et le bouton **Wi-Fi** du menu devient
 **Portail** (il rouvre l'écran du portail).
 
-### B. Depuis Jeedom (l'écran est encore joignable)
+### B. Depuis le serveur (l'écran est encore joignable)
 
-Depuis la **page de l'équipement** de l'écran dans Jeedom, l'action d'envoi des
-identifiants Wi-Fi (réservée à l'administrateur) met en file la commande `wifi` (`ssid` ≤ 32,
-`pass` ≤ 64). Elle n'existe **pas** comme commande Jeedom utilisable par un scénario. La
-carte la reçoit à son `ping` suivant, puis :
+- **Home Assistant** : sur l'écran, **Reconfigurer → Changer de Wi-Fi**.
+- **Jeedom** : sur la page de l'équipement, l'envoi des identifiants Wi-Fi (administrateur). Ce n'est
+  **pas** une commande utilisable par un scénario.
 
-1. quitte son réseau et essaie les nouveaux identifiants, **hôte et clé inchangés** ;
-2. en cas de succès (associée **et** Jeedom a répondu dans les 60 s), écrit le Wi-Fi en NVS
+La carte reçoit la commande `wifi` dans la seconde, puis :
+
+1. quitte son réseau et essaie les nouveaux identifiants, **serveur et clé inchangés** ;
+2. en cas de succès (associée **et** le serveur a répondu dans les 60 s), écrit le Wi-Fi en NVS
    — sans redémarrer ;
 3. sinon, revient d'elle-même à ses anciens identifiants.
 
@@ -234,12 +252,11 @@ La commande est ignorée pendant une mise à jour OTA ; une commande en file exp
 > « préparer » un changement de mot de passe de la box en envoyant les nouveaux identifiants
 > avant de les appliquer : la carte échouerait à s'associer et reviendrait aux anciens.
 > Cette méthode convient quand le nouveau réseau existe déjà à côté de l'ancien (nouvelle
-> box, nouveau SSID, période de transition), et qu'il permet de joindre Jeedom. Pour un
+> box, nouveau SSID, période de transition), et qu'il permet de joindre le serveur. Pour un
 > simple changement de mot de passe sur le même SSID : changer la box, puis passer par le
 > **portail de secours** (A), qui s'ouvre seul au bout de 5 minutes.
 
-Le mot de passe transite en clair sur le réseau local (HTTP), comme la clé API : accepté
-pour un parc domestique.
+En HTTP, le mot de passe transite en clair sur le réseau local, comme la clé API. En HTTPS, non.
 
 ### C. Au flash, par `secrets.h` (carte neuve ou NVS effacée)
 
@@ -257,13 +274,15 @@ déjà configurée **les ignore**. Pour les imposer à une telle carte, effacer 
 ## Enrôler un écran neuf
 
 1. Flasher le binaire commun, donner le Wi-Fi (`secrets.h` ou portail).
-2. Une carte inconnue de Jeedom reçoit `unknown_device` et affiche **« Écran non déclaré —
+2. Une carte inconnue du serveur reçoit `unknown_device` et affiche **« Écran non déclaré —
    Créez l'équipement dans Jeedom »** avec sa **MAC en grand** (`24:6f:28:12:34:56`), la forme
    compacte en dessous (`246f28123456`), le réseau associé et la version du firmware.
-3. Dans Jeedom : **Plugins → Organisation → GlowScreen32 → Ajouter**, nommer l'écran d'après
-   la pièce (le nom s'affiche dans le bandeau), saisir la **MAC** (avec ou sans séparateurs,
-   casse indifférente — un doublon est refusé), choisir les boutons, **Sauvegarder**.
-4. La carte interroge le plugin toutes les 10 s et passe seule en mode normal dès qu'elle
+3. La déclarer :
+   - **Home Assistant** : intégration GlowScreen32 → **Ajouter un écran**. La carte est déjà dans la
+     liste. Puis **Reconfigurer** pour choisir ses pages et ses boutons ;
+   - **Jeedom** : **Plugins → Organisation → GlowScreen32 → Ajouter**, saisir la **MAC** (avec ou sans
+     séparateurs, casse indifférente), choisir les boutons, **Sauvegarder**.
+4. La carte interroge le serveur toutes les 10 s et passe seule en mode normal dès qu'elle
    est reconnue, **sans redémarrage ni câble série**.
 
 ---
@@ -271,7 +290,7 @@ déjà configurée **les ignore**. Pour les imposer à une telle carte, effacer 
 ## Calibration du tactile
 
 Les bornes du tactile vivent elles aussi en NVS. Pour recalibrer : **menu Réglages →
-Calibrer** (ou commande `calibrate` depuis Jeedom). Quatre cibles dans les coins puis une
+Calibrer** (ou commande `calibrate` depuis le serveur). Quatre cibles dans les coins puis une
 croix de contrôle au centre ; abandon après 60 s sans toucher (15 s pour la croix), et en
 cas d'abandon ou de relevés incohérents, les anciennes valeurs sont conservées. L'outil de banc `pio run -e
 calib` ne sert qu'à ajuster les valeurs **d'usine** de `src/ui/touch_calib.h`.
@@ -284,26 +303,28 @@ partition, durée de service, mémoire ; le bouton **Redémarrer** demande deux 
 
 ## Mises à jour par le réseau (OTA)
 
-Les écrans **tirent** : chacun demande au plugin s'il existe un firmware plus récent (une
+Les écrans **tirent** : chacun demande au serveur s'il existe un firmware plus récent (une
 première fois environ une minute après le démarrage, puis toutes les heures, ou
 immédiatement sur la commande `ota`). En bref :
 
 1. incrémenter `GLOWSCREEN_FW_VERSION` dans `src/fw_version.h` (indispensable, sinon le
-   plugin ne voit pas la différence) ;
+   serveur ne voit pas la différence) ;
 2. `pio run -e cyd` → `.pio/build/cyd/firmware.bin` ;
-3. le déposer sur la page du plugin Jeedom (un binaire sans marqueur `GLOWSCREEN32-FW:` est
-   refusé — l'outil `calib` ne peut donc jamais partir) ;
-4. ouvrir le **verrou global** puis le **verrou d'un seul écran témoin** ; ouvrir les autres
-   une fois le témoin revenu avec sa nouvelle version ; refermer les verrous ensuite.
+3. le déposer sur le serveur (un binaire sans marqueur `GLOWSCREEN32-FW:` est refusé — l'outil
+   `calib` ne peut donc jamais partir) :
+   - **Home Assistant** : intégration → **Configurer**, puis « Installer » sur **un** écran témoin, et
+     sur les autres une fois celui-ci revenu avec sa nouvelle version ;
+   - **Jeedom** : page du plugin, puis ouvrir le **verrou global** et le **verrou d'un seul écran
+     témoin**, ensuite les autres ; refermer les verrous à la fin.
 
 **Retour arrière automatique** : un firmware fraîchement installé n'est adopté qu'après six
 preuves — écran initialisé, Wi-Fi associé, API ayant répondu, `ping` réussi depuis la tâche
-ping (en attente longue si le plugin l'annonce), réponse valide au contrôle firmware, 120 s de
+ping (en attente longue si le serveur l'annonce), réponse valide au contrôle firmware, 120 s de
 fonctionnement continu. Sur un écran non déclaré, le ping et le contrôle firmware sont
 remplacés par deux réponses `unknown_device` espacées d'au moins une minute. Faute de quoi,
 au bout de 10 minutes, la carte rebascule seule sur la version précédente et ne réinstalle
-plus la version rejetée. Tant que le firmware n'est pas validé, la commande `reboot` venue de
-Jeedom est refusée. Procédure complète :
+plus la version rejetée. Tant que le firmware n'est pas validé, la commande `reboot` venue du
+serveur est refusée. Procédure complète :
 [`docs/ota.md`](docs/ota.md).
 
 ---
@@ -319,7 +340,8 @@ src/fw_version.cpp             marqueur GLOWSCREEN32-FW:<version> gravé dans le
 src/secrets.h.example          gabarit des valeurs d'usine (copier en src/secrets.h)
 src/model/layout.h             structures de la mise en page, taille fixe, sans allocation
 src/net/wifi_mgr.{h,cpp}       Wi-Fi non bloquant, reconnexion, essai d'identifiants
-src/net/jeedom_client.{h,cpp}  client HTTP du contrat (layout, press, ping, firmware)
+src/net/jeedom_client.{h,cpp}  client du contrat (layout, press, ping, firmware)
+src/net/server_link.{h,cpp}    adresse du serveur, TLS vérifié (autorités : ca_roots.h)
 src/net/net_tasks.{h,cpp}      tâches réseau et ping, files, attente longue
 src/net/portal.{h,cpp}         portail Wi-Fi de secours : point d'accès, DNS captif, page web
 src/store/device_config.{h,cpp}  Wi-Fi, hôte, clé API, calibration en NVS
@@ -336,6 +358,7 @@ src/ui/touch_calib.h           bornes tactiles d'usine et calcul de calibration
 src/tools/touch_calib.cpp      outil de calibration autonome (env calib)
 tools/assets/                  génération des polices et icônes (gen_vlw, gen_icons, check_vlw, roundtrip)
 scripts/detect-cyd.sh          détection carte, port, puce
+homeassistant/                 intégration Home Assistant et ses tests
 docs/                          documentation (ci-dessous)
 ```
 
@@ -344,6 +367,7 @@ docs/                          documentation (ci-dessous)
 | Fichier | Contenu |
 |---|---|
 | [`docs/api-contract.md`](docs/api-contract.md) | **le contrat d'API, à lire en premier** |
+| [`homeassistant/README.md`](homeassistant/README.md) | installer et régler l'intégration Home Assistant |
 | [`docs/firmware.md`](docs/firmware.md) | architecture du firmware |
 | [`docs/ota.md`](docs/ota.md) | publier et recevoir un firmware par le réseau |
 | [`docs/plugin-jeedom.md`](docs/plugin-jeedom.md) | architecture du plugin Jeedom |

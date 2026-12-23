@@ -48,7 +48,7 @@ retombe à 115200.
 ## Commandes
 
 ```bash
-cd screenes32                # racine du dépôt
+cd glowscreen32              # racine du dépôt
 
 ./scripts/detect-cyd.sh     # identifier la carte et son port
 pio run -e cyd              # compiler (révision 1 port USB, ILI9341)
