@@ -269,13 +269,14 @@ static char portalPass[12] = {0};
 static bool wifiDown = true;
 static uint32_t wifiDownSinceMs = 0;
 
-// Essai d'identifiants (commande `wifi` ou portail). Rien n'est écrit en NVS
+// Essai d'identifiants (commandes `wifi` et `server`, ou portail). Rien n'est écrit en NVS
 // avant que les DEUX preuves soient réunies : association nouvelle sur le SSID
 // visé (WifiMgr::trialAssociated) PUIS réponse de l'API, avec l'hôte et la clé
 // essayés, à une requête émise après cette association (netRequestProbe).
 struct CredTrial {
   bool     active = false;
   bool     fromPortal = false;
+  bool     saveServer = false;       // hôte et clé à enregistrer (portail, `server`)
   bool     probeInFlight = false;
   uint32_t nextProbeMs = 0;  // posé à millis() au lancement (jamais laissé à 0)
   uint32_t gen = 0;          // génération : un résultat d'un essai précédent est ignoré
@@ -597,7 +598,7 @@ static void closePortal() {
 static void showMessage(const char *text, uint16_t durationS);
 
 static bool startCredTrial(const char *ssid, const char *pass, const char *host,
-                           const char *apikey, bool fromPortal) {
+                           const char *apikey, bool fromPortal, bool saveServer) {
   if (otaRunning || wifi.trialRunning() || s_trial.active) {
     Serial.println("[wifi] essai refusé : OTA ou autre essai en cours");
     if (fromPortal) portalSetStatus("Refusé : un autre essai ou une mise à jour est en cours.");
@@ -606,6 +607,7 @@ static bool startCredTrial(const char *ssid, const char *pass, const char *host,
   s_trial = CredTrial();
   s_trial.active = true;
   s_trial.fromPortal = fromPortal;
+  s_trial.saveServer = saveServer;
   s_trial.gen = ++s_trialGen;
   // ⚠️ Jamais 0 : comparée par due(), une échéance laissée à 0 serait vue
   // « future » pendant 24,8 jours une fois millis() passé 2^31 — la sonde
@@ -650,19 +652,21 @@ static void stepCredTrial() {
       // premier échoue, rien n'a changé ; si seul le second échoue, le message
       // le dit exactement.
       bool jeedomOk = true;
-      if (s_trial.fromPortal) jeedomOk = deviceConfig.saveJeedom(s_trial.host, s_trial.apikey);
+      if (s_trial.saveServer) jeedomOk = deviceConfig.saveJeedom(s_trial.host, s_trial.apikey);
       const bool wifiOk = jeedomOk && deviceConfig.saveWifi(wifi.targetSsid(), wifi.trialPass());
       const bool unknownScreen = s_trial.lastProbe == JeedomResult::ErrUnknownDevice;
       Serial.printf("[wifi] essai réussi, enregistrement Jeedom %s, Wi-Fi %s\n",
                     jeedomOk ? "fait" : "EN ÉCHEC", wifiOk ? "fait" : "EN ÉCHEC");
-      if (s_trial.fromPortal) {
+      if (s_trial.saveServer) {
         const char *msg;
         if (!jeedomOk) msg = "Réussi, mais mémoire refusée : rien n'est modifié";
         else if (!wifiOk) msg = "Hôte et clé enregistrés, Wi-Fi NON enregistré";
         else if (unknownScreen) msg = "Enregistré ; écran pas encore déclaré sur le serveur";
         else msg = "Réussi et enregistré : redémarrage";
-        strlcpy(s_portalTrialStatus, msg, sizeof(s_portalTrialStatus));
-        portalSetStatus(msg);
+        if (s_trial.fromPortal) {
+          strlcpy(s_portalTrialStatus, msg, sizeof(s_portalTrialStatus));
+          portalSetStatus(msg);
+        }
         // Hôte et clé ne sont pris en compte par les tâches qu'au démarrage.
         if (jeedomOk) scheduleReboot(msg, 2500);
       }
@@ -679,6 +683,8 @@ static void stepCredTrial() {
         // L'échec reste SUR L'ÉCRAN DU PORTAIL : le mot de passe du point
         // d'accès doit rester lisible pour corriger la saisie.
         if (portalRunning() && !uiBusy()) showPortalScreen();
+      } else if (s_trial.saveServer && !uiBusy()) {
+        showMessage(why, 60);
       }
       memset(&s_trial, 0, sizeof(s_trial));
       break;
@@ -1579,16 +1585,34 @@ static void handleCmd(const RemoteCmd &c) {
         // Hôte et clé inchangés : l'essai porte sur le Wi-Fi seul.
         DeviceConfig cfg;
         deviceConfig.copy(cfg);
-        startCredTrial(c.ssid, c.pass, cfg.host, cfg.apikey, false);
+        startCredTrial(c.ssid, c.pass, cfg.host, cfg.apikey, false, false);
         memset(&cfg, 0, sizeof(cfg));
       }
       break;
+    case CmdVerb::Server: {
+      ServerAddr addr;
+      if (!addr.parse(c.host) || strlen(c.key) < 8) {
+        Serial.println("[cmd] server : adresse ou clé invalide, ignorée");
+      } else if (otaRunning || fwPendingVerify) {
+        // Un essai réussi redémarre la carte : avant validation, ce serait un
+        // retour arrière du firmware.
+        Serial.println("[cmd] server refusée : mise à jour en cours ou firmware pas encore validé");
+      } else {
+        // Wi-Fi inchangé : l'essai porte sur le serveur seul.
+        DeviceConfig cfg;
+        deviceConfig.copy(cfg);
+        startCredTrial(cfg.ssid, cfg.pass, c.host, c.key, false, true);
+        memset(&cfg, 0, sizeof(cfg));
+      }
+      break;
+    }
     case CmdVerb::Unknown:
     default:
       Serial.printf("[cmd] verbe inconnu « %s » : ignoré\n", c.name);
       return;
   }
-  if (busy && c.verb != CmdVerb::Reboot && c.verb != CmdVerb::Ota && c.verb != CmdVerb::Wifi) {
+  if (busy && c.verb != CmdVerb::Reboot && c.verb != CmdVerb::Ota && c.verb != CmdVerb::Wifi &&
+      c.verb != CmdVerb::Server) {
     Serial.println("[cmd] écran occupé (calibration, OTA ou redémarrage) : ignorée");
   }
 }
@@ -2121,7 +2145,7 @@ void loop() {
   // Formulaire du portail : rien n'est écrit avant un essai réussi.
   static PortalSubmission sub;
   if (portalTakeSubmission(sub)) {
-    startCredTrial(sub.ssid, sub.pass, sub.host, sub.apikey, true);
+    startCredTrial(sub.ssid, sub.pass, sub.host, sub.apikey, true, true);
     memset(&sub, 0, sizeof(sub));
   }
   if (rebootPending && due(rebootAtMs, 5000)) {

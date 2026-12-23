@@ -14,7 +14,7 @@ reconnaît à sa propre adresse MAC.
 | **Intégration Home Assistant** | **ce dépôt**, dossier [`homeassistant/`](homeassistant/README.md) | configuration depuis l'interface, entités, mises à jour, HTTPS |
 | **Plugin Jeedom** `glowscreen32` | un **autre dépôt**, côté serveur Jeedom | équipements (eqLogic), endpoint HTTP `plugins/glowscreen32/core/php/api.php` |
 
-**[`docs/api-contract.md`](docs/api-contract.md) (v3.2) est la pièce maîtresse.** Toute
+**[`docs/api-contract.md`](docs/api-contract.md) (v3.3) est la pièce maîtresse.** Toute
 évolution se décide là d'abord, puis se répercute partout. Une partie ne diverge
 jamais du contrat en silence.
 

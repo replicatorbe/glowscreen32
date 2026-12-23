@@ -546,11 +546,12 @@ sa file.
 | `calibrate` | calibration à l'écran, abandon à 60 s sans toucher |
 | `ota` | avance le contrôle firmware (toujours soumis aux verrous du serveur, refusé si le firmware courant n'est pas validé) |
 | `wifi` | essai de 60 s (voir « Essai d'identifiants ») ; succès → NVS ; refusé pendant un OTA |
+| `server` | même essai, sur l'adresse du serveur et sa clé ; succès → NVS puis redémarrage ; refusé pendant un OTA et avant validation du firmware |
 
 `identify`, `message`, `page` et `calibrate` sont ignorés (et journalisés) pendant une
 calibration, un OTA ou une attente de redémarrage.
 
-**Essai d'identifiants** (commande `wifi` et portail). Rien n'est écrit en NVS avant deux
+**Essai d'identifiants** (commandes `wifi` et `server`, et portail). Rien n'est écrit en NVS avant deux
 preuves : (1) une association **nouvelle** sur le SSID visé — un événement
 `ARDUINO_EVENT_WIFI_STA_GOT_IP` survenu après le début de l'essai, car juste après
 `disconnect()`/`begin()` `WiFi.status()` peut encore rendre `WL_CONNECTED` ; (2) une réponse

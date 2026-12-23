@@ -98,6 +98,7 @@ enum class CmdVerb : uint8_t {
   Calibrate,
   Ota,
   Wifi,
+  Server,     // contrat v3.3 : changer de serveur, essayé avant d'être enregistré
   Unknown,    // verbe hors vocabulaire : ignoré, mais journalisé
 };
 
@@ -116,6 +117,8 @@ struct RemoteCmd {
   char     text[JEEDOM_CMD_TEXT_LEN] = {0};  // message
   char     ssid[33] = {0};                  // wifi : <= 32 octets
   char     pass[65] = {0};                  // wifi : <= 64 octets
+  char     host[64] = {0};                  // server : adresse (net/server_link.h)
+  char     key[100] = {0};                  // server : clé API
 };
 
 // Paramètres d'un `ping`.

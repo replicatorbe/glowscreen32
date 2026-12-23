@@ -713,6 +713,12 @@ static const char *resetReasonName() {
   }
 }
 
+// Copie entière ou rien : une adresse ou une clé coupée serait une AUTRE valeur.
+static void copyWhole(char *dst, size_t size, const char *src) {
+  dst[0] = '\0';
+  if (src && strlen(src) < size) strlcpy(dst, src, size);
+}
+
 // Lecture d'une commande à distance (contrat v2.2). Les bornes sont
 // RÉAPPLIQUÉES ici : le serveur les applique déjà avant la mise en file, mais
 // la carte ne dépend pas de sa discipline.
@@ -753,6 +759,10 @@ static void parseCmd(JsonVariantConst c, RemoteCmd &out) {
     out.verb = CmdVerb::Wifi;
     layoutCopyUtf8(out.ssid, sizeof(out.ssid), c["ssid"].as<const char *>());
     layoutCopyUtf8(out.pass, sizeof(out.pass), c["pass"].as<const char *>());
+  } else if (!strcmp(verb, "server")) {
+    out.verb = CmdVerb::Server;
+    copyWhole(out.host, sizeof(out.host), c["host"].as<const char *>());
+    copyWhole(out.key, sizeof(out.key), c["key"].as<const char *>());
   } else {
     out.verb = CmdVerb::Unknown;  // journalisé par l'appelant
   }

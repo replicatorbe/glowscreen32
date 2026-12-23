@@ -931,6 +931,7 @@ attente longue active ou non. *(Relevé à l'implémentation du plugin v2.2.)*
 | `calibrate` | — | lance la calibration tactile à l'écran ; **abandon après 60 s sans toucher**, anciennes valeurs conservées |
 | `ota` | — | contrôle de firmware **immédiat** — toujours soumis aux deux verrous du serveur |
 | `wifi` | `ssid` ≤ 32, `pass` ≤ 64 | essaie les nouveaux identifiants ; **sans connexion sous 60 s, revient aux précédents**. Succès → écrits en NVS |
+| `server` | `host` ≤ 63 (forme de la v3.2), `key` 8–99 | **v3.3, firmware 2.5.0** — essaie ce serveur et cette clé ; **sans réponse de son API sous 60 s, rien ne change**. Succès → écrits en NVS, redémarrage |
 
 Un argument hors bornes est ramené dans ses bornes par le serveur **avant** d'entrer dans la
 file ; la carte borne à nouveau à la lecture.
@@ -953,6 +954,12 @@ Règles de file, côté serveur :
 - mettre une commande en file **change `rev`** : un `ping` retenu la livre dans la seconde ;
 - une seule commande par réponse ; s'il en reste, `rev` reste « changée » et le `ping` suivant
   revient aussitôt.
+
+`server` fait passer un écran d'un serveur à l'autre sans se tenir devant lui, ou change sa clé.
+Une adresse ou une clé trop longue est ignorée, jamais tronquée. La carte la refuse tant que son
+firmware n'est pas validé : le redémarrage final serait pris pour un échec. Aucun des deux serveurs ne
+la propose dans son interface ; une carte plus ancienne l'ignore. Comme `wifi`, elle porte un secret :
+à n'envoyer qu'en connaissance de cause sur une liaison HTTP.
 
 ⚠️ `wifi` fait transiter un mot de passe en clair sur le réseau local, comme la clé API depuis
 la v1.1. Accepté pour un parc domestique, à reprendre le jour où le transport passera en TLS.
@@ -1382,3 +1389,4 @@ le même temps une seconde fois.
 | **v3.0** | nombres au format **français** (`21,4 °C`) au bandeau comme sur les tuiles — le bandeau écrivait `21.4` |
 | **v3.1** | pages **masquables** (case par page + commandes de scénario), sans changement de schéma ni de firmware ; au moins une page toujours visible ; les `nav` vers une page masquée sont retirés |
 | **v3.2** | second serveur (Home Assistant) et **HTTPS vérifié**, connexions gardées ouvertes ; `url` relative pour l'OTA. Schéma inchangé |
+| **v3.3** | commande `server` : changer de serveur à distance, avec essai avant enregistrement (firmware 2.5.0) |
