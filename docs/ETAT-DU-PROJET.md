@@ -16,7 +16,7 @@ Toutes les parties sont publiées sur GitHub (dépôts publics, documentation an
 | 2.3.0 | schéma 3 : tuiles `view`, `values`, `ui.readonly`, cache v04 | en service, OTA validé ; **page État avec de vraies tuiles** |
 | 2.3.1 | corrections de revue complète (ci-dessous) | en service : OTA déclenché à distance, **validé** (927 s sans retour arrière) |
 | 2.4.0 | second serveur possible, **Home Assistant** ; **HTTPS** avec certificat vérifié et connexions gardées ouvertes ; portail à trois champs | installée par le réseau et en service sur Jeedom en HTTP. validée (10 min) |
-| 2.5.0 | commande `server` : changer de serveur à distance | installée par le réseau et validée ; **passage de Jeedom à Home Assistant en HTTPS commandé à distance**, écran relié 9 s après l'ordre. RAM libre 136 ko, plus grand bloc 78 ko avec les connexions TLS ouvertes |
+| 2.5.0 | commande `server` : changer de serveur à distance | installée par le réseau et validée ; **passage de Jeedom à Home Assistant en HTTPS commandé à distance**, écran relié 9 s après l'ordre. RAM libre 91 ko, plus grand bloc 33 ko avec les deux connexions TLS ouvertes (181 et 110 ko en HTTP) |
 
 ## Intégration Home Assistant 0.1.0 — 2026-12-23
 
