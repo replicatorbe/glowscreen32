@@ -1,0 +1,426 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "GlowScreen32",
+        "description": "The screen sends this key with every call. Copy it to its Wi-Fi portal (press the banner for 5 s, then “Wi-Fi”).",
+        "data": {
+          "api_key": "Key"
+        }
+      },
+      "reconfigure": {
+        "title": "Screen key",
+        "description": "The screen sends this key with every call. Copy it to its Wi-Fi portal (press the banner for 5 s, then “Wi-Fi”). Changing it cuts off the screens until they have the new one.",
+        "data": {
+          "api_key": "Key"
+        }
+      }
+    },
+    "error": {
+      "bad_key": "16 to 99 characters, no space or accent."
+    },
+    "abort": {
+      "reconfigure_successful": "Key saved.",
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Upload a firmware",
+        "description": "Uploaded version: {version}. Each screen then offers its update; nothing installs by itself.",
+        "data": {
+          "file": ".bin file"
+        }
+      }
+    },
+    "error": {
+      "firmware_size": "Impossible size for this board.",
+      "firmware_format": "Not an ESP32 image.",
+      "firmware_marker": "Not a GlowScreen32 firmware.",
+      "upload_failed": "The file could not be received."
+    }
+  },
+  "config_subentries": {
+    "screen": {
+      "entry_type": "Screen",
+      "initiate_flow": {
+        "user": "Add a screen",
+        "reconfigure": "Edit the screen"
+      },
+      "step": {
+        "user": {
+          "title": "Add a screen",
+          "description": "A screen connected to Home Assistant but not yet declared appears in the list. It also shows its MAC address.",
+          "data": {
+            "name": "Name",
+            "mac": "MAC address"
+          }
+        },
+        "menu": {
+          "title": "Edit the screen",
+          "description": "Pages: {pages}. Buttons: {count}. Nothing is applied before “Save”.",
+          "menu_options": {
+            "buttons": "Buttons",
+            "pages": "Pages",
+            "settings": "General settings",
+            "yaml": "Whole screen as YAML",
+            "wifi": "Change Wi-Fi",
+            "save": "Save"
+          }
+        },
+        "settings": {
+          "title": "General settings",
+          "description": "{where}",
+          "data": {
+            "name": "Name",
+            "grid": "Grid (columns x rows)",
+            "swipe": "Swipe between pages",
+            "clock": "Show the time",
+            "readonly": "Read only",
+            "info": "Banner value",
+            "info_max_age": "Hide the banner value after",
+            "poll": "Suggested refresh"
+          },
+          "data_description": {
+            "readonly": "Presses are refused by Home Assistant, not just ignored by the screen.",
+            "info_max_age": "0: never."
+          }
+        },
+        "pages": {
+          "title": "Pages",
+          "description": "Choose a page, or ➕ to add one.",
+          "data": {
+            "item": "Page"
+          }
+        },
+        "page": {
+          "title": "Page",
+          "description": "{where}",
+          "data": {
+            "title": "Title",
+            "parent": "Back button leads to",
+            "delete": "Delete this page and its buttons"
+          }
+        },
+        "buttons": {
+          "title": "Buttons",
+          "description": "Choose a button, or ➕ to add one.",
+          "data": {
+            "item": "Button"
+          }
+        },
+        "button": {
+          "title": "Button",
+          "description": "A press acts immediately, without confirmation.",
+          "data": {
+            "mode": "Role",
+            "label": "Label",
+            "icon": "Icon",
+            "color": "Colour",
+            "page": "Page",
+            "slot": "Cell",
+            "delete": "Delete this button"
+          },
+          "data_description": {
+            "label": "Empty: the entity name.",
+            "slot": "1 is top left. Empty: the first free one."
+          }
+        },
+        "toggle": {
+          "title": "Toggle",
+          "description": "{where}",
+          "data": {
+            "entity": "Entity",
+            "on_action": "Actions instead of turning on or opening",
+            "off_action": "Actions instead of turning off or closing"
+          }
+        },
+        "action": {
+          "title": "Actions",
+          "description": "{where}",
+          "data": {
+            "action": "Actions to run",
+            "entity": "Entity whose state is shown"
+          }
+        },
+        "nav": {
+          "title": "Open a page",
+          "description": "{where}",
+          "data": {
+            "target": "Page"
+          }
+        },
+        "view": {
+          "title": "Show a value",
+          "description": "{where}",
+          "data": {
+            "entity": "Entity",
+            "attribute": "Attribute, instead of the state",
+            "texts": "Texts",
+            "thresholds": "Thresholds",
+            "unit": "Unit",
+            "decimals": "Decimals",
+            "max_age": "Hide the value after"
+          },
+          "data_description": {
+            "texts": "One rule per line: state = text = tone. Example: on = Open = warn. Tones: neutral, ok, warn, alert.",
+            "thresholds": "One rule per line, starting from: 25 = warn.",
+            "unit": "Empty: the entity's.",
+            "max_age": "0: never. Useful for a sensor that goes silent."
+          }
+        },
+        "yaml": {
+          "title": "Whole screen as YAML",
+          "description": "{where}",
+          "data": {
+            "layout": "Layout"
+          }
+        },
+        "wifi": {
+          "title": "Change Wi-Fi",
+          "description": "The screen tries this network for 60 seconds and goes back to the old one if it fails.",
+          "data": {
+            "ssid": "Network",
+            "password": "Password"
+          }
+        }
+      },
+      "error": {
+        "bad_mac": "Invalid MAC address.",
+        "already_declared": "This screen is already declared.",
+        "title_too_long": "Title too long (24 characters).",
+        "label_too_long": "Label too long (24 characters).",
+        "missing_title": "A page needs a title.",
+        "missing_label": "This button needs a label.",
+        "bad_number": "Number out of range.",
+        "bad_color": "Invalid colour.",
+        "bad_rule": "Unreadable rule. Example: on = Open = warn",
+        "unknown_page": "Unknown page.",
+        "page_count": "A screen has 1 to 4 pages.",
+        "duplicate_page": "Two pages share the same id.",
+        "page_loop": "These pages point back to each other.",
+        "page_full": "This page is full.",
+        "bad_slot": "This cell is outside the grid.",
+        "slot_taken": "This cell is already taken.",
+        "bad_mode": "Unknown role.",
+        "bad_icon": "Unknown icon.",
+        "missing_entity": "Choose an entity.",
+        "missing_action": "Choose at least one action.",
+        "too_many_buttons": "At most 32 buttons per screen.",
+        "bad_format": "Unexpected structure.",
+        "bad_wifi": "Name or password too long, or empty name."
+      },
+      "abort": {
+        "reconfigure_successful": "Screen saved.",
+        "wifi_sent": "Request sent to the screen."
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "toggle": "Toggle",
+        "action": "Run actions",
+        "view": "Show a value",
+        "nav": "Open a page"
+      }
+    },
+    "icon": {
+      "options": {
+        "none": "None",
+        "bulb": "Bulb",
+        "lamp": "Lamp",
+        "ceiling": "Ceiling light",
+        "strip": "Light strip",
+        "plug": "Plug",
+        "power": "Power",
+        "gate": "Gate",
+        "garage": "Garage",
+        "door": "Door",
+        "window": "Window",
+        "shutter": "Shutter",
+        "blind": "Blind",
+        "lock": "Lock",
+        "heat": "Heating",
+        "cool": "Cooling",
+        "fan": "Fan",
+        "thermo": "Thermometer",
+        "water": "Water",
+        "valve": "Valve",
+        "tv": "Television",
+        "music": "Music",
+        "speaker": "Speaker",
+        "camera": "Camera",
+        "alarm": "Alarm",
+        "shield": "Shield",
+        "scene": "Scene",
+        "movie": "Movie",
+        "night": "Night",
+        "sun": "Sun",
+        "moon": "Moon",
+        "coffee": "Coffee",
+        "folder": "Folder",
+        "home": "Home",
+        "grid": "Grid",
+        "car": "Car",
+        "mower": "Mower",
+        "vacuum": "Vacuum",
+        "bell": "Doorbell",
+        "clock": "Clock"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      }
+    },
+    "button": {
+      "calibrate": {
+        "name": "Calibrate touch"
+      },
+      "identify": {
+        "name": "Identify"
+      },
+      "reboot": {
+        "name": "Restart"
+      }
+    },
+    "event": {
+      "press": {
+        "name": "Press",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press": "Press"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Message"
+      }
+    },
+    "sensor": {
+      "rssi": {
+        "name": "Wi-Fi signal"
+      },
+      "boot": {
+        "name": "Started at"
+      },
+      "rst": {
+        "name": "Last start cause",
+        "state": {
+          "poweron": "Power on",
+          "sw": "Requested restart",
+          "panic": "Crash",
+          "wdt": "Watchdog",
+          "brownout": "Brownout",
+          "ext": "Reset button",
+          "other": "Other"
+        }
+      },
+      "heap": {
+        "name": "Free memory"
+      },
+      "blk": {
+        "name": "Largest free block"
+      },
+      "ip": {
+        "name": "IP address"
+      },
+      "ssid": {
+        "name": "Wi-Fi network"
+      }
+    },
+    "switch": {
+      "page": {
+        "name": "Page {page}"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Show a message",
+      "description": "Wakes the screen and shows a text over the buttons. A touch closes it.",
+      "fields": {
+        "device_id": {
+          "name": "Screens",
+          "description": "The target screens."
+        },
+        "message": {
+          "name": "Message",
+          "description": "At most 64 characters."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Display duration."
+        }
+      }
+    },
+    "open_page": {
+      "name": "Open a page",
+      "description": "Wakes the screen on this page.",
+      "fields": {
+        "device_id": {
+          "name": "Screens",
+          "description": "The target screens."
+        },
+        "page": {
+          "name": "Page",
+          "description": "The page title."
+        }
+      }
+    },
+    "show_only_page": {
+      "name": "Show a single page",
+      "description": "Hides every other page.",
+      "fields": {
+        "device_id": {
+          "name": "Screens",
+          "description": "The target screens."
+        },
+        "page": {
+          "name": "Page",
+          "description": "The page title."
+        }
+      }
+    },
+    "show_all_pages": {
+      "name": "Show all pages",
+      "description": "Brings every page back.",
+      "fields": {
+        "device_id": {
+          "name": "Screens",
+          "description": "The target screens."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_screen": {
+      "message": "No active GlowScreen among these devices."
+    },
+    "unknown_page": {
+      "message": "{screen} has no page “{page}”."
+    },
+    "empty_message": {
+      "message": "The message is empty."
+    },
+    "last_page": {
+      "message": "At least one page must stay visible."
+    },
+    "offline": {
+      "message": "The screen is offline."
+    }
+  }
+}

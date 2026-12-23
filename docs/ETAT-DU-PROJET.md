@@ -1,8 +1,8 @@
-# État du projet GlowScreen32 — 2026-10-06
+# État du projet GlowScreen32 — 2026-12-23
 
-**Firmware 2.3.1 (en service, OTA validé) · contrat d'API v3.1 · plugin Jeedom 3.2**
+**Firmware 2.4.0 · contrat d'API v3.2 · intégration Home Assistant 0.1.0 · plugin Jeedom 3.2**
 
-Les deux moitiés sont publiées sur GitHub (dépôts publics, documentation anonymisée).
+Toutes les parties sont publiées sur GitHub (dépôts publics, documentation anonymisée).
 
 ---
 
@@ -15,6 +15,14 @@ Les deux moitiés sont publiées sur GitHub (dépôts publics, documentation ano
 | 2.2.1 | — | **`rst=wdt` intermittent trouvé et corrigé** : `BoundedStream::readBytes` attendait en boucle active (`Stream::timedRead`) sur le cœur 0, dont IDLE est surveillé avec panique. Constaté pendant sa période d'essai, selon la qualité radio |
 | 2.3.0 | schéma 3 : tuiles `view`, `values`, `ui.readonly`, cache v04 | en service, OTA validé ; **page État avec de vraies tuiles** |
 | 2.3.1 | corrections de revue complète (ci-dessous) | en service : OTA déclenché à distance, **validé** (927 s sans retour arrière) |
+| 2.4.0 | second serveur possible, **Home Assistant** ; **HTTPS** avec certificat vérifié et connexions gardées ouvertes ; portail à trois champs | installée par le réseau et en service sur Jeedom en HTTP. **HTTPS vers Home Assistant : reste à éprouver sur la carte** |
+
+## Intégration Home Assistant 0.1.0 — 2026-12-23
+
+- Dossier `homeassistant/`, sur le serveur web de Home Assistant : pas de port ni de service en plus.
+- 36 tests, dont un faux écran qui suit le contrat (mises en page, attente longue, appuis,
+  commandes, pages masquées, lecture seule, firmware).
+- Vérifiée sur une installation réelle en HTTPS : une mise en page de 21 tuiles servie en ~30 ms.
 
 ## Plugin 3.1 → 3.2 et usages réels — 2026-10-06
 

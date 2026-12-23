@@ -64,15 +64,23 @@ static bool digestMatches(const uint8_t digest[32], const char *expectedHex) {
   return same;
 }
 
-OtaOutcome otaApply(const FirmwareInfo &info, OtaProgressCb onProgress) {
-  Serial.printf("[ota] telechargement de %s\n", info.url);
+OtaOutcome otaApply(const FirmwareInfo &info, const ServerAddr &server, OtaProgressCb onProgress) {
+  const String target = info.url[0] == '/' ? server.base() + info.url : String(info.url);
+  // Sans la chaîne de requête : elle porte le jeton de téléchargement.
+  Serial.printf("[ota] telechargement de %s\n", target.substring(0, target.indexOf('?')).c_str());
 
+  // Déclaré AVANT `http`, dont le destructeur s'en sert encore.
+  std::unique_ptr<TlsLink> tls;
+  if (target.startsWith("https://")) {
+    tls.reset(new (std::nothrow) TlsLink(server));
+    if (!tls) return OtaOutcome::ErrHttp;
+  }
   HTTPClient http;
   http.setConnectTimeout(OTA_HTTP_TIMEOUT_MS);
   http.setTimeout(OTA_HTTP_TIMEOUT_MS);
   http.setReuse(false);
   http.useHTTP10(true);  // corps brut, Content-Length obligatoire (contrat)
-  if (!http.begin(info.url)) return OtaOutcome::ErrHttp;
+  if (!(tls ? http.begin(*tls, target) : http.begin(target))) return OtaOutcome::ErrHttp;
 
   const int code = http.GET();
   if (code != HTTP_CODE_OK) {

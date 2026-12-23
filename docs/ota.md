@@ -3,6 +3,11 @@
 Ce document explique comment **publier** un firmware depuis Jeedom et comment les écrans le
 **reçoivent**. Il est écrit pour être relu le jour où quelque chose se passe mal.
 
+> **Avec Home Assistant**, le principe est le même mais la publication est plus simple : déposer le
+> `.bin` dans les options de l'intégration, puis « Installer » sur l'écran voulu. Il n'y a pas de
+> verrou à ouvrir ni à refermer. Voir [`homeassistant/README.md`](../homeassistant/README.md). La suite
+> décrit Jeedom.
+
 ## Le principe : les écrans tirent, Jeedom ne pousse pas
 
 Aucune machine ne se connecte à un écran. C'est **l'écran qui demande**, comme il demande déjà

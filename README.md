@@ -1,20 +1,21 @@
-# GlowScreen32 — écrans tactiles ESP32 pilotés par Jeedom
+# GlowScreen32 — écrans tactiles ESP32 pour Home Assistant et Jeedom
 
 GlowScreen32 transforme des cartes **ESP32-2432S028 « Cheap Yellow Display » (CYD)** en
-télécommandes murales pour Jeedom. Chaque écran affiche des boutons et des tuiles configurés
-dans Jeedom et déclenche des commandes ou des scénarios domotiques. Le projet est conçu pour
+télécommandes murales pour **Home Assistant** ou **Jeedom**. Chaque écran affiche des boutons et des
+tuiles configurés sur le serveur et déclenche des actions domotiques. Le projet est conçu pour
 **un parc d'écrans** : le même binaire tourne sur toutes les cartes, et chaque carte se
 reconnaît à sa propre adresse MAC.
 
-## Les deux moitiés du projet
+## Les parties du projet
 
 | | Où | Quoi |
 |---|---|---|
 | **Firmware** | **ce dépôt** | PlatformIO, Arduino, TFT_eSPI, ArduinoJson 7 |
+| **Intégration Home Assistant** | **ce dépôt**, dossier [`homeassistant/`](homeassistant/README.md) | configuration depuis l'interface, entités, mises à jour, HTTPS |
 | **Plugin Jeedom** `glowscreen32` | un **autre dépôt**, côté serveur Jeedom | équipements (eqLogic), endpoint HTTP `plugins/glowscreen32/core/php/api.php` |
 
-**[`docs/api-contract.md`](docs/api-contract.md) (v3.0) est la pièce maîtresse.** Toute
-évolution se décide là d'abord, puis se répercute des deux côtés. Une moitié ne diverge
+**[`docs/api-contract.md`](docs/api-contract.md) (v3.2) est la pièce maîtresse.** Toute
+évolution se décide là d'abord, puis se répercute partout. Une partie ne diverge
 jamais du contrat en silence.
 
 ---

@@ -1,0 +1,426 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "GlowScreen32",
+        "description": "L'écran présente cette clé à chaque appel. À recopier sur son portail Wi-Fi (appui de 5 s sur le bandeau, puis « Wi-Fi »).",
+        "data": {
+          "api_key": "Clé"
+        }
+      },
+      "reconfigure": {
+        "title": "Clé des écrans",
+        "description": "L'écran présente cette clé à chaque appel. À recopier sur son portail Wi-Fi (appui de 5 s sur le bandeau, puis « Wi-Fi »). La changer coupe les écrans jusqu'à ce qu'ils aient la nouvelle.",
+        "data": {
+          "api_key": "Clé"
+        }
+      }
+    },
+    "error": {
+      "bad_key": "16 à 99 caractères, sans espace ni accent."
+    },
+    "abort": {
+      "reconfigure_successful": "Clé enregistrée.",
+      "single_instance_allowed": "Déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Déposer un firmware",
+        "description": "Version déposée : {version}. Chaque écran propose ensuite sa mise à jour ; rien ne s'installe tout seul.",
+        "data": {
+          "file": "Fichier .bin"
+        }
+      }
+    },
+    "error": {
+      "firmware_size": "Taille impossible pour cette carte.",
+      "firmware_format": "Ce n'est pas une image ESP32.",
+      "firmware_marker": "Ce fichier n'est pas un firmware GlowScreen32.",
+      "upload_failed": "Le fichier n'a pas pu être reçu."
+    }
+  },
+  "config_subentries": {
+    "screen": {
+      "entry_type": "Écran",
+      "initiate_flow": {
+        "user": "Ajouter un écran",
+        "reconfigure": "Modifier l'écran"
+      },
+      "step": {
+        "user": {
+          "title": "Ajouter un écran",
+          "description": "Un écran relié à Home Assistant mais pas encore déclaré apparaît dans la liste. Il affiche aussi son adresse MAC.",
+          "data": {
+            "name": "Nom",
+            "mac": "Adresse MAC"
+          }
+        },
+        "menu": {
+          "title": "Modifier l'écran",
+          "description": "Pages : {pages}. Boutons : {count}. Rien n'est appliqué avant « Enregistrer ».",
+          "menu_options": {
+            "buttons": "Boutons",
+            "pages": "Pages",
+            "settings": "Réglages généraux",
+            "yaml": "Tout l'écran en YAML",
+            "wifi": "Changer de Wi-Fi",
+            "save": "Enregistrer"
+          }
+        },
+        "settings": {
+          "title": "Réglages généraux",
+          "description": "{where}",
+          "data": {
+            "name": "Nom",
+            "grid": "Grille (colonnes x lignes)",
+            "swipe": "Changer de page en balayant",
+            "clock": "Afficher l'heure",
+            "readonly": "Lecture seule",
+            "info": "Valeur du bandeau",
+            "info_max_age": "Cacher la valeur du bandeau après",
+            "poll": "Rafraîchissement conseillé"
+          },
+          "data_description": {
+            "readonly": "Les appuis sont refusés par Home Assistant, pas seulement ignorés par l'écran.",
+            "info_max_age": "0 : jamais."
+          }
+        },
+        "pages": {
+          "title": "Pages",
+          "description": "Choisir une page, ou ➕ pour en ajouter une.",
+          "data": {
+            "item": "Page"
+          }
+        },
+        "page": {
+          "title": "Page",
+          "description": "{where}",
+          "data": {
+            "title": "Titre",
+            "parent": "Le bouton retour mène à",
+            "delete": "Supprimer cette page et ses boutons"
+          }
+        },
+        "buttons": {
+          "title": "Boutons",
+          "description": "Choisir un bouton, ou ➕ pour en ajouter un.",
+          "data": {
+            "item": "Bouton"
+          }
+        },
+        "button": {
+          "title": "Bouton",
+          "description": "Un appui agit tout de suite, sans confirmation.",
+          "data": {
+            "mode": "Rôle",
+            "label": "Libellé",
+            "icon": "Icône",
+            "color": "Couleur",
+            "page": "Page",
+            "slot": "Case",
+            "delete": "Supprimer ce bouton"
+          },
+          "data_description": {
+            "label": "Vide : le nom de l'entité.",
+            "slot": "1 en haut à gauche. Vide : la première libre."
+          }
+        },
+        "toggle": {
+          "title": "Interrupteur",
+          "description": "{where}",
+          "data": {
+            "entity": "Entité",
+            "on_action": "Actions à la place d'allumer ou ouvrir",
+            "off_action": "Actions à la place d'éteindre ou fermer"
+          }
+        },
+        "action": {
+          "title": "Actions",
+          "description": "{where}",
+          "data": {
+            "action": "Actions à lancer",
+            "entity": "Entité dont montrer l'état"
+          }
+        },
+        "nav": {
+          "title": "Ouvrir une page",
+          "description": "{where}",
+          "data": {
+            "target": "Page"
+          }
+        },
+        "view": {
+          "title": "Afficher une valeur",
+          "description": "{where}",
+          "data": {
+            "entity": "Entité",
+            "attribute": "Attribut, au lieu de l'état",
+            "texts": "Textes",
+            "thresholds": "Seuils",
+            "unit": "Unité",
+            "decimals": "Décimales",
+            "max_age": "Cacher la valeur après"
+          },
+          "data_description": {
+            "texts": "Une règle par ligne : état = texte = sens. Exemple : on = Ouverte = attention. Sens : neutre, ok, attention, alerte.",
+            "thresholds": "Une règle par ligne, à partir de : 25 = attention.",
+            "unit": "Vide : celle de l'entité.",
+            "max_age": "0 : jamais. Utile pour un capteur qui se tait sans prévenir."
+          }
+        },
+        "yaml": {
+          "title": "Tout l'écran en YAML",
+          "description": "{where}",
+          "data": {
+            "layout": "Mise en page"
+          }
+        },
+        "wifi": {
+          "title": "Changer de Wi-Fi",
+          "description": "L'écran essaie ce réseau pendant 60 secondes et revient à l'ancien s'il n'y arrive pas.",
+          "data": {
+            "ssid": "Réseau",
+            "password": "Mot de passe"
+          }
+        }
+      },
+      "error": {
+        "bad_mac": "Adresse MAC invalide.",
+        "already_declared": "Cet écran est déjà déclaré.",
+        "title_too_long": "Titre trop long (24 caractères).",
+        "label_too_long": "Libellé trop long (24 caractères).",
+        "missing_title": "Une page doit avoir un titre.",
+        "missing_label": "Ce bouton doit avoir un libellé.",
+        "bad_number": "Nombre hors limites.",
+        "bad_color": "Couleur invalide.",
+        "bad_rule": "Règle illisible. Exemple : on = Ouverte = attention",
+        "unknown_page": "Page inconnue.",
+        "page_count": "Un écran a de 1 à 4 pages.",
+        "duplicate_page": "Deux pages ont le même identifiant.",
+        "page_loop": "Ces pages se renvoient l'une à l'autre.",
+        "page_full": "Cette page est pleine.",
+        "bad_slot": "Cette case n'existe pas dans la grille.",
+        "slot_taken": "Cette case est déjà prise.",
+        "bad_mode": "Rôle inconnu.",
+        "bad_icon": "Icône inconnue.",
+        "missing_entity": "Choisir une entité.",
+        "missing_action": "Choisir au moins une action.",
+        "too_many_buttons": "32 boutons au plus par écran.",
+        "bad_format": "Structure inattendue.",
+        "bad_wifi": "Nom ou mot de passe trop long, ou nom vide."
+      },
+      "abort": {
+        "reconfigure_successful": "Écran enregistré.",
+        "wifi_sent": "Demande envoyée à l'écran."
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "toggle": "Interrupteur",
+        "action": "Lancer des actions",
+        "view": "Afficher une valeur",
+        "nav": "Ouvrir une page"
+      }
+    },
+    "icon": {
+      "options": {
+        "none": "Aucune",
+        "bulb": "Ampoule",
+        "lamp": "Lampe",
+        "ceiling": "Plafonnier",
+        "strip": "Ruban lumineux",
+        "plug": "Prise",
+        "power": "Marche",
+        "gate": "Portail",
+        "garage": "Garage",
+        "door": "Porte",
+        "window": "Fenêtre",
+        "shutter": "Volet",
+        "blind": "Store",
+        "lock": "Serrure",
+        "heat": "Chauffage",
+        "cool": "Climatisation",
+        "fan": "Ventilateur",
+        "thermo": "Thermomètre",
+        "water": "Eau",
+        "valve": "Vanne",
+        "tv": "Télévision",
+        "music": "Musique",
+        "speaker": "Enceinte",
+        "camera": "Caméra",
+        "alarm": "Alarme",
+        "shield": "Bouclier",
+        "scene": "Scène",
+        "movie": "Cinéma",
+        "night": "Nuit",
+        "sun": "Soleil",
+        "moon": "Lune",
+        "coffee": "Café",
+        "folder": "Dossier",
+        "home": "Maison",
+        "grid": "Grille",
+        "car": "Voiture",
+        "mower": "Tondeuse",
+        "vacuum": "Aspirateur",
+        "bell": "Sonnette",
+        "clock": "Horloge"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "online": {
+        "name": "En ligne"
+      }
+    },
+    "button": {
+      "calibrate": {
+        "name": "Calibrer le tactile"
+      },
+      "identify": {
+        "name": "Identifier"
+      },
+      "reboot": {
+        "name": "Redémarrer"
+      }
+    },
+    "event": {
+      "press": {
+        "name": "Appui",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "press": "Appui"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "message": {
+        "name": "Message"
+      }
+    },
+    "sensor": {
+      "rssi": {
+        "name": "Signal Wi-Fi"
+      },
+      "boot": {
+        "name": "Démarré le"
+      },
+      "rst": {
+        "name": "Cause du dernier démarrage",
+        "state": {
+          "poweron": "Mise sous tension",
+          "sw": "Redémarrage demandé",
+          "panic": "Plantage",
+          "wdt": "Blocage",
+          "brownout": "Alimentation trop faible",
+          "ext": "Bouton de la carte",
+          "other": "Autre"
+        }
+      },
+      "heap": {
+        "name": "Mémoire libre"
+      },
+      "blk": {
+        "name": "Plus grand bloc libre"
+      },
+      "ip": {
+        "name": "Adresse IP"
+      },
+      "ssid": {
+        "name": "Réseau Wi-Fi"
+      }
+    },
+    "switch": {
+      "page": {
+        "name": "Page {page}"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Afficher un message",
+      "description": "Réveille l'écran et affiche un texte par-dessus les boutons. Un toucher le ferme.",
+      "fields": {
+        "device_id": {
+          "name": "Écrans",
+          "description": "Les écrans visés."
+        },
+        "message": {
+          "name": "Message",
+          "description": "64 caractères au plus."
+        },
+        "duration": {
+          "name": "Durée",
+          "description": "Durée d'affichage."
+        }
+      }
+    },
+    "open_page": {
+      "name": "Ouvrir une page",
+      "description": "Réveille l'écran sur cette page.",
+      "fields": {
+        "device_id": {
+          "name": "Écrans",
+          "description": "Les écrans visés."
+        },
+        "page": {
+          "name": "Page",
+          "description": "Le titre de la page."
+        }
+      }
+    },
+    "show_only_page": {
+      "name": "N'afficher qu'une page",
+      "description": "Masque toutes les autres pages.",
+      "fields": {
+        "device_id": {
+          "name": "Écrans",
+          "description": "Les écrans visés."
+        },
+        "page": {
+          "name": "Page",
+          "description": "Le titre de la page."
+        }
+      }
+    },
+    "show_all_pages": {
+      "name": "Afficher toutes les pages",
+      "description": "Remet toutes les pages.",
+      "fields": {
+        "device_id": {
+          "name": "Écrans",
+          "description": "Les écrans visés."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_screen": {
+      "message": "Aucun écran GlowScreen en service parmi ces appareils."
+    },
+    "unknown_page": {
+      "message": "{screen} n'a pas de page « {page} »."
+    },
+    "empty_message": {
+      "message": "Le message est vide."
+    },
+    "last_page": {
+      "message": "Il doit rester au moins une page affichée."
+    },
+    "offline": {
+      "message": "L'écran est hors ligne."
+    }
+  }
+}

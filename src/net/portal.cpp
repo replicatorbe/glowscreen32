@@ -1,5 +1,7 @@
 #include "portal.h"
 
+#include "server_link.h"
+
 #include <DNSServer.h>
 #include <WebServer.h>
 #include <WiFi.h>
@@ -128,7 +130,7 @@ static void handleRoot() {
   deviceConfig.copy(cfg);
 
   String page;
-  page.reserve(3200);
+  page.reserve(4000);
   page += FPSTR(PAGE_HEAD);
   page += "<h2>GlowScreen</h2><p><small>Écran ";
   page += c.device;
@@ -170,22 +172,50 @@ static void handleRoot() {
           "<label>Mot de passe Wi-Fi</label>"
           "<input type=password name=pass maxlength=64 autocomplete=off>"
           "<small>Vide : inchangé pour le même réseau, aucun pour un autre réseau.</small>"
-          "<label>Hôte Jeedom</label><input name=host maxlength=63 value=\"";
-  appendEscaped(page, cfg.host);
-  page += "\"><label>Clé API du plugin</label>"
+          "<label>Serveur</label><select name=kind><option value=jeedom>Jeedom</option>"
+          "<option value=ha";
+  // L'adresse enregistrée, redécoupée en champs.
+  const bool ha = !strncmp(cfg.host, "ha+", 3);
+  const char *shown = cfg.host + (ha ? 3 : 0);
+  const char *hash = strchr(shown, '#');
+  if (ha) page += " selected";
+  page += ">Home Assistant</option></select><label>Adresse</label>"
+          "<input name=host maxlength=63 autocapitalize=off autocorrect=off value=\"";
+  appendEscaped(page, String(shown).substring(0, hash ? hash - shown : strlen(shown)).c_str());
+  page += "\"><small>192.168.1.10, ou https://192.168.1.20:8123</small>"
+          "<label>Nom du certificat</label>"
+          "<input name=cert maxlength=63 autocapitalize=off autocorrect=off value=\"";
+  appendEscaped(page, hash ? hash + 1 : "");
+  page += "\"><small>En https avec une adresse locale : le nom du certificat, "
+          "par exemple maison.exemple.be. Sinon vide.</small>"
+          "<label>Clé API</label>"
           "<input type=password name=apikey maxlength=99 autocomplete=off>"
-          "<small>Vide : inchangée — obligatoire si l'hôte change.</small>"
+          "<small>Vide : inchangée — obligatoire si le serveur change.</small>"
           "<button>Essayer et enregistrer</button></form></body></html>";
   c.server.send(200, "text/html; charset=utf-8", page);
 }
 
-static bool validHost(const String &h) {
-  if (h.length() == 0 || h.length() >= CFG_HOST_LEN) return false;
-  for (size_t i = 0; i < h.length(); i++) {
-    const char ch = h[i];
-    if (!isalnum((unsigned char)ch) && ch != '.' && ch != '-' && ch != ':') return false;
+// L'adresse enregistrée, composée des champs du formulaire (server_link.h).
+// Vide si elle n'est pas valable ou trop longue.
+static String composeServer(WebServer &srv) {
+  String host = srv.arg("host");
+  host.trim();
+  String name = srv.arg("cert");
+  name.trim();
+  const bool ha = srv.arg("kind") == "ha";
+  const bool typedScheme = host.indexOf("://") >= 0;
+  if (typedScheme && !host.startsWith("http://") && !host.startsWith("https://")) return "";
+  if (host.endsWith("/")) host.remove(host.length() - 1);  // copiée d'un navigateur
+  String out;
+  if (ha) out += "ha+";
+  if (ha && !typedScheme) out += "http://";
+  out += host;
+  if (name.length()) {
+    out += '#';
+    out += name;
   }
-  return true;
+  ServerAddr addr;
+  return out.length() < CFG_HOST_LEN && addr.parse(out.c_str()) ? out : String();
 }
 
 static bool validApikey(const String &k) {
@@ -217,8 +247,7 @@ static void handleSave() {
   String ssid = srv.arg("ssid2");
   if (ssid.length() == 0) ssid = srv.arg("ssid");
   const String pass = srv.arg("pass");
-  String host = srv.arg("host");
-  host.trim();
+  const String host = composeServer(srv);
   String apikey = srv.arg("apikey");
   apikey.trim();
 
@@ -238,8 +267,9 @@ static void handleSave() {
       return;
     }
   }
-  if (!validHost(host)) {
-    sendMessage(400, "Hôte Jeedom invalide : une adresse IP ou un nom, sans http://.");
+  if (host.length() == 0) {
+    sendMessage(400, "Adresse du serveur invalide ou trop longue (63 caractères avec le nom "
+                     "du certificat, qui n'a de sens qu'en https).");
     return;
   }
   if (apikey.length() > 0 && !validApikey(apikey)) {
@@ -251,7 +281,7 @@ static void handleSave() {
   // saisir l'adresse de SON serveur et y recevoir la clé en service à la
   // première sonde. Et sans clé valide en service, rien à « garder ».
   if (apikey.length() == 0 && host != cfg.host) {
-    sendMessage(400, "L'hôte change : ressaisir la clé API du plugin.");
+    sendMessage(400, "Le serveur change : ressaisir la clé API.");
     return;
   }
   if (apikey.length() == 0 && !jeedomApikeyConfigured(cfg.apikey)) {

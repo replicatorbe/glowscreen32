@@ -35,7 +35,8 @@ const char *otaOutcomeLabel(OtaOutcome o);
 // Télécharge, vérifie et installe. Ne bascule la partition d'amorçage QUE si
 // le SHA-256 correspond. En cas d'échec, rien n'est modifié : la carte
 // continue de tourner sur le firmware actuel.
-OtaOutcome otaApply(const FirmwareInfo &info, OtaProgressCb onProgress);
+// `server` : l'adresse en service. Une `url` relative (contrat v3.2) s'y résout.
+OtaOutcome otaApply(const FirmwareInfo &info, const ServerAddr &server, OtaProgressCb onProgress);
 
 // --- Filet de sécurité -----------------------------------------------------
 

@@ -1,6 +1,7 @@
-# Contrat d'API GlowScreen32 — v3.1
+# Contrat d'API GlowScreen32 — v3.2
 
-Contrat figé entre le plugin Jeedom et le firmware ESP32. **Les deux côtés doivent s'y tenir :
+Contrat figé entre le firmware ESP32 et les deux serveurs possibles : le plugin Jeedom et
+l'intégration Home Assistant (depuis la v3.2). **Tous doivent s'y tenir. Les deux côtés doivent s'y tenir :
 toute modification se décide ici d'abord.**
 
 ## Principe
@@ -1267,6 +1268,82 @@ entre-temps rend la commande sans effet (journalisé).
 
 ---
 
+# Deux serveurs, et HTTPS — v3.2 (firmware 2.4.0, schéma inchangé)
+
+Une carte parle à **un** serveur : le plugin Jeedom ou l'intégration Home Assistant
+(`homeassistant/`). Actions, réponses, erreurs et schémas sont **les mêmes** ; seuls changent
+l'adresse et le transport.
+
+| Serveur | Point d'entrée | Transport |
+|---|---|---|
+| Jeedom | `/plugins/glowscreen32/core/php/api.php` | HTTP, ou HTTPS |
+| Home Assistant | `/api/glowscreen32` (serveur web de Home Assistant, port 8123 par défaut) | HTTP ou HTTPS |
+
+## L'adresse du serveur
+
+Une seule chaîne de 63 caractères, dans le champ NVS `host` de toujours :
+
+```
+[ha+][http://|https://]hôte[:port][#nom-du-certificat]
+```
+
+| Exemple | Sens |
+|---|---|
+| `192.168.1.10` | Jeedom en HTTP — la forme historique, inchangée |
+| `https://jeedom.exemple.be` | Jeedom en HTTPS |
+| `ha+http://192.168.1.20:8123` | Home Assistant en HTTP |
+| `ha+https://192.168.1.20:8123#maison.exemple.be` | Home Assistant en HTTPS, joint par son adresse locale |
+
+Le portail Wi-Fi compose cette chaîne à partir de trois champs (serveur, adresse, nom du
+certificat). Comme pour l'hôte, **rien n'est enregistré avant une réponse de l'API**, et changer de
+serveur impose de ressaisir la clé.
+
+> **Pourquoi une chaîne et pas de nouveaux champs.** L'enregistrement NVS garde sa taille : une
+> carte mise à jour conserve son réglage, et un retour arrière vers la 2.3.1 aussi.
+
+## HTTPS : le certificat est toujours vérifié
+
+La carte vérifie la chaîne jusqu'aux autorités racines de **Let's Encrypt** (`src/net/ca_roots.h`)
+et le nom du certificat. Il n'existe **pas** de mode sans vérification : la clé API part dans chaque
+requête. Un certificat autosigné est donc refusé.
+
+> **Pourquoi `#nom`.** Joindre le serveur par son nom public ferait dépendre l'écran du DNS et
+> d'Internet pour allumer une lampe. Par son adresse locale, le nom du certificat ne correspond
+> pas. `#nom` donne les deux : l'adresse pour s'y rendre, le nom pour vérifier.
+
+⚠️ **La date d'expiration n'est pas contrôlée.** La carte n'a pas d'horloge fiable avant sa première
+réponse, et la bibliothèque TLS d'Arduino est compilée sans ce contrôle.
+
+Une négociation TLS coûte près d'une seconde sur cette puce, et ~45 ko de RAM par connexion :
+
+- la carte **garde ses connexions ouvertes** (HTTP/1.1), au plus deux à la fois : `ping` et le reste ;
+- le serveur joint **toujours `Content-Length`** ; une réponse HTTPS sans lui est refusée ;
+- une requête n'est rejouée que si elle n'est **pas partie** (connexion déjà fermée par le serveur).
+  Jamais après une perte en cours de réponse : un `press` pourrait être joué deux fois ;
+- une coupure Wi-Fi invalide les connexions gardées ;
+- `press` dispose de 5 s en HTTPS au lieu de 2,5 s.
+
+En HTTP, rien ne change : HTTP/1.0, une connexion par requête.
+
+## `url` de `action=firmware` peut être relative
+
+Une `url` qui commence par `/` se résout sur l'adresse en service, avec la même vérification du
+certificat. C'est la forme employée par l'intégration Home Assistant, qui ne sait pas sous quel nom
+la carte la joint.
+
+## Ce que l'intégration Home Assistant fait autrement
+
+| Sujet | Intégration |
+|---|---|
+| `version` | empreinte de la mise en page, et non un compteur : la carte ne teste que l'égalité |
+| verrous OTA | un seul geste : « Installer » autorise **cet** écran pendant 15 minutes |
+| accès | refusé (`401`) à toute adresse extérieure au réseau local |
+| `?apikey=` | non accepté : l'en-tête seulement |
+| péremption d'une tuile | l'entité indisponible ou inconnue ; seuil en minutes facultatif |
+| serveur arrêté | `503 unavailable`, que la carte traite comme une erreur du serveur |
+
+---
+
 ## Historique des corrections de terrain
 
 Chacune vient d'une panne constatée, pas d'une revue de conception. Les réintroduire coûterait
@@ -1304,3 +1381,4 @@ le même temps une seconde fois.
 | **v3.0** | bornes de longueur en **caractères** : un firmware dimensionné en octets coupait en silence un libellé accentué de 24 caractères |
 | **v3.0** | nombres au format **français** (`21,4 °C`) au bandeau comme sur les tuiles — le bandeau écrivait `21.4` |
 | **v3.1** | pages **masquables** (case par page + commandes de scénario), sans changement de schéma ni de firmware ; au moins une page toujours visible ; les `nav` vers une page masquée sont retirés |
+| **v3.2** | second serveur (Home Assistant) et **HTTPS vérifié**, connexions gardées ouvertes ; `url` relative pour l'OTA. Schéma inchangé |

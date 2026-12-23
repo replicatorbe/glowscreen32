@@ -1033,7 +1033,7 @@ void ButtonGrid::drawEnroll(const char *macPretty, const char *macRaw, const cha
 
   useFont(*_tft, FONT_UI_16, g_tftFont);
   _tft->setTextColor(UI_TEXT_DIM, UI_BG);
-  _tft->drawString("Créez l'équipement dans Jeedom", UI_SCREEN_W / 2, 56);
+  _tft->drawString("Déclarez cet écran sur le serveur", UI_SCREEN_W / 2, 56);
 
   // La MAC en grand : c'est toute la raison d'être de cet écran. Elle permet
   // de déclarer la carte sans brancher un câble série.

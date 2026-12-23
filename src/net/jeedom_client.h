@@ -17,9 +17,14 @@
 // dans n'importe quel ordre sans immobiliser le parc.
 #pragma once
 
+#include <HTTPClient.h>
+
+#include <memory>
+
 #include <Arduino.h>
 #include <ArduinoJson.h>
 
+#include "server_link.h"
 #include "../model/layout.h"
 
 // Timeout de référence du contrat, pour `layout` et `ping`.
@@ -201,7 +206,8 @@ struct PingInfo {
 
 class JeedomClient {
  public:
-  // `host` sans schéma (« 192.168.1.10 »), `device` = MAC normalisée.
+  // `host` : adresse du serveur (« 192.168.1.10 », « ha+https://… », voir
+  // server_link.h), `device` = MAC normalisée.
   // Les trois chaînes sont COPIÉES : la configuration vit en NVS et peut être
   // réécrite par le portail pendant que les tâches réseau tournent.
   void begin(const char *host, const char *apikey, const char *device);
@@ -242,6 +248,12 @@ class JeedomClient {
   // `wait` + 5 s. À n'utiliser que si `features.wait` a été annoncé.
   JeedomResult ping(PingInfo &out, const PingParams &p);
 
+  // Ferme la connexion HTTPS gardée ouverte (~45 ko de RAM) : à faire avant
+  // d'en ouvrir une autre depuis la même tâche (essai du portail, OTA).
+  void disconnect();
+
+  const ServerAddr &server() const { return _addr; }
+
   // Dernier résultat observé par CETTE instance (traces).
   JeedomResult lastResult() const { return _last; }
 
@@ -262,7 +274,7 @@ class JeedomClient {
                        uint16_t timeoutMs = JEEDOM_TIMEOUT_MS,
                        uint8_t schema = LAYOUT_SCHEMA);
 
-  // Construit « http://<host>/plugins/glowscreen32/core/php/api.php?action=..&device=.. »
+  // Construit « <serveur><chemin du contrat>?action=..&device=.. »
   // La clé API voyage en en-tête, pas dans l'URL (contrat v1.1).
   String url(const char *action) const;
 
@@ -270,7 +282,13 @@ class JeedomClient {
   void parseFlatButtons(JsonArrayConst arr, Layout &out, TileValues &values);
   void parsePages(JsonArrayConst arr, Layout &out, TileValues &values);
 
-  char _host[64] = {0};
+  ServerAddr _addr;
+  bool _addrOk = false;
+  // HTTPS seulement, créés au premier besoin et GARDÉS : une négociation TLS
+  // coûte près d'une seconde sur cette puce. `_http` doit vivre aussi longtemps
+  // que la connexion, son destructeur la fermerait.
+  std::unique_ptr<TlsLink> _tls;
+  std::unique_ptr<HTTPClient> _http;
   char _apikey[100] = {0};
   char _device[LAYOUT_DEVICE_LEN] = {0};
   bool _apikeyOk = false;  // faux tant que la clé n'est pas renseignée

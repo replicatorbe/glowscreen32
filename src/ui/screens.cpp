@@ -84,7 +84,7 @@ void ButtonGrid::drawSettingsInfo(const SettingsInfo &s) {
         if (s.wifiUp) snprintf(v, sizeof(v), "%s · %d dBm", s.ssid, s.rssi);
         else snprintf(v, sizeof(v), "hors ligne (%s)", s.ssid);
         break;
-      case 3: label = "Jeedom"; snprintf(v, sizeof(v), "%s · %s", s.host, s.api); break;
+      case 3: label = "Serveur"; snprintf(v, sizeof(v), "%s · %s", s.host, s.api); break;
       case 4: label = "Firmware"; snprintf(v, sizeof(v), "%s (%s)", s.fw, s.partition); break;
       case 5: label = "En service"; formatUptime(s.uptimeS, v, sizeof(v)); break;
       default:

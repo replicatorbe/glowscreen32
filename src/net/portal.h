@@ -5,7 +5,7 @@
 // `GlowScreen-<6 derniers caractères de la MAC>`, protégé par un mot de passe
 // tiré au hasard et affiché SEULEMENT à l'écran : il faut être devant pour s'y
 // connecter. Une page web minimaliste permet d'y saisir SSID, mot de passe,
-// hôte Jeedom et clé API ; la carte redémarre ensuite sur ces valeurs.
+// serveur (Jeedom ou Home Assistant) et clé API ; la carte redémarre ensuite sur ces valeurs.
 //
 // Pendant ce temps la station continue d'essayer son réseau habituel, et le
 // point d'accès se referme dès qu'elle l'a retrouvé (décidé par l'UI).

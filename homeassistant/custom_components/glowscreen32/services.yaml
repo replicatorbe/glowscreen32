@@ -1,0 +1,24 @@
+send_message:
+  fields:
+    device_id: &screen
+      required: true
+      selector: { device: { integration: glowscreen32, multiple: true } }
+    message:
+      required: true
+      selector: { text: }
+    duration:
+      default: 30
+      selector: { number: { min: 1, max: 600, unit_of_measurement: s } }
+open_page:
+  fields:
+    device_id: *screen
+    page: &page
+      required: true
+      selector: { text: }
+show_only_page:
+  fields:
+    device_id: *screen
+    page: *page
+show_all_pages:
+  fields:
+    device_id: *screen

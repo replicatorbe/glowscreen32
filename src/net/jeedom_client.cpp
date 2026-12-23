@@ -8,10 +8,6 @@
 
 #include "../ui/icons.h"
 
-// Chemin du point d'entrée, figé par le contrat d'API depuis la v1.1.
-// (la v1 visait core/api/ ; la convention réelle des plugins est core/php/)
-static const char *JEEDOM_API_PATH = "/plugins/glowscreen32/core/php/api.php";
-
 // En-tête d'authentification (contrat v1.1). Le repli `?apikey=<clé>` en query
 // string reste toléré côté serveur, mais on ne l'utilise pas : la clé finirait
 // en clair dans les journaux d'Apache, à raison d'un appel toutes les 30 s.
@@ -186,7 +182,11 @@ bool jeedomApikeyConfigured(const char *apikey) {
 }
 
 void JeedomClient::begin(const char *host, const char *apikey, const char *device) {
-  copyField(_host, sizeof(_host), host);
+  disconnect();
+  _http.reset();
+  _tls.reset();
+  _addrOk = _addr.parse(host);
+  if (!_addrOk) Serial.printf("[api] adresse du serveur illisible : %s\n", host ? host : "");
   copyField(_apikey, sizeof(_apikey), apikey);
   copyField(_device, sizeof(_device), device);
   _apikeyOk = jeedomApikeyConfigured(_apikey);
@@ -217,12 +217,16 @@ static void copyBounded(char *dst, size_t dstLen, const char *src, size_t maxCha
   }
 }
 
+void JeedomClient::disconnect() {
+  if (_http) _http->end();
+  if (_tls) _tls->stop();
+}
+
 String JeedomClient::url(const char *action) const {
   String u;
   u.reserve(160);
-  u += "http://";
-  u += _host;
-  u += JEEDOM_API_PATH;
+  u += _addr.base();
+  u += _addr.path();
   u += "?action=";
   u += action;
   u += "&device=";
@@ -241,25 +245,45 @@ JeedomResult JeedomClient::request(const String &u, uint8_t attempts, JsonDocume
     _last = JeedomResult::ErrNoWifi;
     return _last;
   }
+  if (!_addrOk) {
+    _last = JeedomResult::ErrTransport;
+    return _last;
+  }
+  if (_addr.https) {
+    if (!_tls) _tls.reset(new (std::nothrow) TlsLink(_addr));
+    if (!_http) _http.reset(new (std::nothrow) HTTPClient());
+    if (!_tls || !_http) {
+      _last = JeedomResult::ErrTransport;
+      return _last;
+    }
+    if (_tls->stale()) disconnect();
+    // Le premier échange paie la négociation TLS : 2,5 s n'y suffiraient pas.
+    if (timeoutMs < JEEDOM_TIMEOUT_MS) timeoutMs = JEEDOM_TIMEOUT_MS;
+  }
   if (attempts == 0) attempts = 1;
   _lastJsonOk = false;
 
   JeedomResult result = JeedomResult::ErrTransport;
+  bool replayed = false;
 
   for (uint8_t attempt = 1; attempt <= attempts; attempt++) {
-    HTTPClient http;
+    // HTTP : un client par requête, comme toujours. HTTPS : le client gardé.
+    HTTPClient once;
+    HTTPClient &http = _addr.https ? *_http : once;
     // L'établissement de la connexion n'a pas à attendre comme la réponse :
     // en attente longue, le délai de lecture vaut `wait` + 5 s, mais un hôte
     // injoignable doit se déclarer en 5 s comme avant.
     http.setConnectTimeout(timeoutMs < JEEDOM_TIMEOUT_MS ? timeoutMs : JEEDOM_TIMEOUT_MS);
     http.setTimeout(timeoutMs);
-    http.setReuse(false);
+    http.setReuse(_addr.https);
     // HTTP/1.0 : pas de `Transfer-Encoding: chunked`. Le corps arrive brut,
     // borné par Content-Length ou par la fermeture, et BoundedStream compte
     // exactement ce qu'ArduinoJson lit — sans décodage de blocs intercalé.
-    http.useHTTP10(true);
+    // En HTTPS la connexion est gardée, donc HTTP/1.1 : le contrat v3.2 y
+    // impose `Content-Length`, vérifié plus bas.
+    if (!_addr.https) http.useHTTP10(true);
 
-    if (!http.begin(u)) {
+    if (!(_addr.https ? http.begin(*_tls, u) : http.begin(u))) {
       result = JeedomResult::ErrTransport;
       http.end();
     } else {
@@ -275,15 +299,30 @@ JeedomResult JeedomClient::request(const String &u, uint8_t attempts, JsonDocume
         Serial.printf("[api] transport KO (%s), tentative %u/%u\n",
                       http.errorToString(code).c_str(), attempt, attempts);
         result = JeedomResult::ErrTransport;
+        disconnect();
+        // Connexion gardée que le serveur venait de fermer : la requête n'est
+        // PAS partie, on la rejoue une fois. Jamais après une perte en cours
+        // de réponse : un `press` pourrait être joué deux fois.
+        if (_addr.https && !replayed && code == HTTPC_ERROR_SEND_HEADER_FAILED) {
+          replayed = true;
+          attempts++;
+        }
+      } else if (_addr.https && http.getSize() < 0) {
+        Serial.println("[api] réponse sans Content-Length : refusée (contrat v3.2)");
+        result = JeedomResult::ErrParse;
+        disconnect();
       } else if (http.getSize() > (int)JEEDOM_JSON_MAX) {
         // Chemin rapide quand `Content-Length` est présent : on n'ouvre même
         // pas le flux. Ce test ne SUFFIT pas (voir BoundedStream).
         Serial.printf("[api] réponse annoncée à %d octets : refusée\n", http.getSize());
         result = JeedomResult::ErrParse;
+        disconnect();
       } else {
         // Le corps est toujours du JSON, y compris pour les erreurs.
         doc.clear();
-        BoundedStream bounded(http.getStream(), JEEDOM_JSON_MAX);
+        const int announced = http.getSize();
+        BoundedStream bounded(http.getStream(),
+                              announced >= 0 ? (size_t)announced : JEEDOM_JSON_MAX);
         // NestingLimit 8 : `{pages:[{buttons:[{…}]}]}` occupe 5 niveaux, il en
         // reste donc trois de marge. La v1.4 était à 6, soit un seul cran.
         DeserializationError err =
@@ -292,7 +331,8 @@ JeedomResult JeedomClient::request(const String &u, uint8_t attempts, JsonDocume
         // validation pour `action=firmware` (contrat v3.0).
         _lastJsonOk = !err;
         if (err) {
-          if (bounded.exhausted()) {
+          disconnect();  // le reste du corps ne doit pas précéder la réponse suivante
+          if (bounded.consumed() >= JEEDOM_JSON_MAX) {
             Serial.printf("[api] réponse tronquée au plafond de %u octets\n",
                           (unsigned)JEEDOM_JSON_MAX);
           } else {

@@ -14,8 +14,9 @@
 // le parsing ArduinoJson ; la tâche ping, un seul appel. Les valeurs réelles
 // sont mesurées et journalisées (netLogStacks) : c'est sur elles, pas sur ces
 // estimations, qu'il faudra resserrer.
-static const uint32_t NET_STACK = 8192;
-static const uint32_t PING_STACK = 6144;
+// 2.4.0 : +4 ko chacune, pour la vérification du certificat (courbe P-384).
+static const uint32_t NET_STACK = 12288;
+static const uint32_t PING_STACK = 10240;
 
 // ⚠️ CŒUR 1, À LA PRIORITÉ DE loopTask (2.3.1). Jusqu'en 2.3.0 ces tâches
 // tournaient sur le cœur 0, dont la tâche IDLE est surveillée par le chien de
@@ -222,7 +223,8 @@ static void otaProgressToUi(uint8_t pct, uint32_t done, uint32_t total) {
 static void doOta() {
   OtaOutcome outcome = OtaOutcome::ErrHttp;
   if (s_fwReady) {
-    outcome = otaApply(s_fw, otaProgressToUi);
+    s_netApi.disconnect();  // rend sa RAM au téléchargement
+    outcome = otaApply(s_fw, s_netApi.server(), otaProgressToUi);
   } else {
     Serial.println("[ota] aucune annonce valide en mémoire : rien à installer");
   }
@@ -237,6 +239,7 @@ static void doProbe() {
   // Client jetable : l'hôte et la clé essayés ne doivent pas remplacer ceux
   // des tâches tant que l'essai n'a pas réussi (et ne les remplaceront qu'au
   // redémarrage, après écriture en NVS).
+  s_netApi.disconnect();  // pas plus de deux connexions TLS à la fois
   JeedomClient probe;
   probe.begin(s_probeHost, s_probeKey, s_probeDevice);
   PingParams p;  // ni `rev` ni `wait` : réponse immédiate, aucune commande livrée

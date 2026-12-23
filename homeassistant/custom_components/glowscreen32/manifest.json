@@ -1,0 +1,15 @@
+{
+  "domain": "glowscreen32",
+  "name": "GlowScreen32",
+  "codeowners": ["@replicatorbe"],
+  "config_flow": true,
+  "dependencies": ["file_upload"],
+  "documentation": "https://github.com/replicatorbe/glowscreen32-firmware/blob/main/homeassistant/README.md",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/replicatorbe/glowscreen32-firmware/issues",
+  "loggers": ["custom_components.glowscreen32"],
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

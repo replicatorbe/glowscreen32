@@ -1,0 +1,21 @@
+{
+  "entity": {
+    "button": { "calibrate": { "default": "mdi:target" } },
+    "event": { "press": { "default": "mdi:gesture-tap-button" } },
+    "notify": { "message": { "default": "mdi:message-text" } },
+    "sensor": {
+      "rst": { "default": "mdi:restart-alert" },
+      "heap": { "default": "mdi:memory" },
+      "blk": { "default": "mdi:memory" },
+      "ip": { "default": "mdi:ip-network" },
+      "ssid": { "default": "mdi:wifi" }
+    },
+    "switch": { "page": { "default": "mdi:view-carousel" } }
+  },
+  "services": {
+    "send_message": { "service": "mdi:message-text" },
+    "open_page": { "service": "mdi:page-next" },
+    "show_only_page": { "service": "mdi:filter" },
+    "show_all_pages": { "service": "mdi:filter-off" }
+  }
+}

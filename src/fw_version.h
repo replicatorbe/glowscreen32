@@ -11,7 +11,7 @@
 // binaire ci-dessous.
 #pragma once
 
-#define GLOWSCREEN_FW_VERSION "2.3.1"
+#define GLOWSCREEN_FW_VERSION "2.4.0"
 
 // --- Marqueur repérable dans le fichier .bin -------------------------------
 //

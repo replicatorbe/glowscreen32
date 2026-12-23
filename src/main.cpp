@@ -622,11 +622,11 @@ static bool startCredTrial(const char *ssid, const char *pass, const char *host,
 static const char *trialFailureText() {
   if (!s_trial.associatedEver) return "Échec : Wi-Fi non associé (réseau ou mot de passe)";
   switch (s_trial.lastProbe) {
-    case JeedomResult::ErrBadApikey: return "Échec : clé API refusée par Jeedom";
+    case JeedomResult::ErrBadApikey: return "Échec : clé API refusée par le serveur";
     case JeedomResult::ErrNoApikey:  return "Échec : clé API absente ou invalide";
     case JeedomResult::ErrBadRequest:
-    case JeedomResult::ErrServer:    return "Échec : Jeedom répond en erreur";
-    default:                         return "Échec : Jeedom injoignable à cet hôte";
+    case JeedomResult::ErrServer:    return "Échec : le serveur répond en erreur";
+    default:                         return "Échec : serveur injoignable ou certificat refusé";
   }
 }
 
@@ -659,7 +659,7 @@ static void stepCredTrial() {
         const char *msg;
         if (!jeedomOk) msg = "Réussi, mais mémoire refusée : rien n'est modifié";
         else if (!wifiOk) msg = "Hôte et clé enregistrés, Wi-Fi NON enregistré";
-        else if (unknownScreen) msg = "Enregistré ; écran pas encore déclaré dans Jeedom";
+        else if (unknownScreen) msg = "Enregistré ; écran pas encore déclaré sur le serveur";
         else msg = "Réussi et enregistré : redémarrage";
         strlcpy(s_portalTrialStatus, msg, sizeof(s_portalTrialStatus));
         portalSetStatus(msg);
@@ -2012,7 +2012,9 @@ void setup() {
   deviceConfig.begin();
   DeviceConfig cfg;
   deviceConfig.copy(cfg);
-  strlcpy(s_host, cfg.host, sizeof(s_host));
+  // Affiché dans les réglages : l'hôte seul, l'adresse complète déborderait.
+  ServerAddr addr;
+  strlcpy(s_host, addr.parse(cfg.host) ? addr.host : cfg.host, sizeof(s_host));
   apikeyOk = jeedomApikeyConfigured(cfg.apikey);
   if (!apikeyOk) {
     Serial.println("[api] clé API absente : aucune requête ne sera émise. La saisir par le");
