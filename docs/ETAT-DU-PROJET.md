@@ -1,6 +1,6 @@
 # État du projet GlowScreen32 — 2026-12-23
 
-**Firmware 2.5.0 · contrat d'API v3.3 · intégration Home Assistant 0.1.0 · plugin Jeedom 3.2**
+**Firmware 2.5.0 · contrat d'API v3.3 · intégration Home Assistant 0.1.1 · plugin Jeedom 3.2**
 
 Toutes les parties sont publiées sur GitHub (dépôts publics, documentation anonymisée).
 

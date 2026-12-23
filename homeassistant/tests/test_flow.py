@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.glowscreen32.model import ModelError, flatten, normalize, parse_texts, parse_thresholds
 
@@ -72,6 +73,8 @@ async def test_edit_buttons_and_pages(hass, entry):
     await hass.async_block_till_done()
     data = entry.runtime_data.screens[MAC].data
     assert [page["title"] for page in data["pages"]] == ["Salon", "État"]
+    pages = {e.unique_id for e in er.async_get(hass).entities.values() if e.domain == "switch"}
+    assert pages == {f"{MAC}_page_a", f"{MAC}_page_b"}
     added = next(b for b in data["buttons"] if b["label"] == "Dehors")
     assert (added["slot"], added["color"]) == (1, "#010203")
 
