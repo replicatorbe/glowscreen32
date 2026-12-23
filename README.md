@@ -275,7 +275,7 @@ déjà configurée **les ignore**. Pour les imposer à une telle carte, effacer 
 
 1. Flasher le binaire commun, donner le Wi-Fi (`secrets.h` ou portail).
 2. Une carte inconnue du serveur reçoit `unknown_device` et affiche **« Écran non déclaré —
-   Créez l'équipement dans Jeedom »** avec sa **MAC en grand** (`24:6f:28:12:34:56`), la forme
+   Déclarez cet écran sur le serveur »** avec sa **MAC en grand** (`24:6f:28:12:34:56`), la forme
    compacte en dessous (`246f28123456`), le réseau associé et la version du firmware.
 3. La déclarer :
    - **Home Assistant** : intégration GlowScreen32 → **Ajouter un écran**. La carte est déjà dans la
